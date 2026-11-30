@@ -33,6 +33,9 @@ this exported ITT baseline and implements visit-outcome adjustment with
 interacted regression and multivariate CUPED, using `f0`, `f2`, `f7`, and `f10`.
 It reports adjusted estimates and standard errors alongside the unadjusted
 visit baseline.
+The [business-sensitivity notebook](notebooks/05_business_sensitivity.ipynb)
+consolidates the experiment findings and adds incremental outcomes per million
+eligible users, illustrative net-contribution scenarios, and a break-even chart.
 
 See the [data card](DATA_CARD.md) for source, fields, limitations, licensing, and
 citations, and the [analysis plan](ANALYSIS_PLAN.md) for the planned methodology.
@@ -384,6 +387,49 @@ smaller than the unadjusted standard error, with CUPED giving the smallest
 reported value. Estimates, standard errors, the method comparison, and the
 interpretation are retained in Notebook 04; no adjusted-results CSV is exported.
 
+## Business sensitivity
+
+Open [05_business_sensitivity.ipynb](notebooks/05_business_sensitivity.ipynb)
+with the `abtest` kernel and run its cells in order. Start from the project root
+or `notebooks/`; its setup resolves the project root from the working directory.
+The calculations read `results/arm_summary.csv` and `results/itt_summary.csv`.
+Run Notebook 02 through its summary-export cell to refresh these inputs.
+
+The notebook brings together an executive summary, experiment design and
+validation findings, primary and secondary results, power/MDE, and visit
+adjustment comparisons. It displays the outcome counts, rates, lifts, and Wald
+intervals, with an error-bar figure for the absolute effects.
+
+Scaling the unadjusted ITT contrasts to one million users assigned to advertising
+eligibility gives **10,342 incremental visits** and **1,152 incremental
+conversions**, rounded as in the saved output. The monetary sensitivity analysis
+uses illustrative inputs of **1,000,000 eligible users**, **$50 contribution
+value per incremental conversion**, and advertising costs of **$0.050, $0.060,
+or $0.065 per eligible user**.
+
+Net contribution is calculated as eligible users multiplied by
+`(conversion lift * contribution value - cost per eligible user)`, with conversion
+lift expressed as a probability difference. At the $50 value assumption, the
+estimated break-even advertising cost is **$0.0576 per eligible user**, with a
+Wald-based range of **$0.0542 to $0.0610**.
+
+| Advertising cost per eligible user | Estimated net contribution | Wald-based range | Saved scenario classification |
+| --- | ---: | ---: | --- |
+| $0.050 | +$7,594 | [+$4,225, +$10,962] | Positive across interval |
+| $0.060 | -$2,406 | [-$5,775, +$962] | Interval includes break-even |
+| $0.065 | -$7,406 | [-$10,775, -$4,038] | Negative across interval |
+
+These ranges propagate the benchmark conversion ITT interval while holding
+cost and contribution value fixed. A further sensitivity calculation halves
+the benchmark conversion lift, giving an estimated break-even cost of
+**$0.0288 per eligible user**. The final chart plots break-even cost against
+conversion value, shows the Wald-based range, and marks the three illustrative
+cost scenarios.
+
+The financial inputs are assumptions rather than observed campaign costs or
+revenue. Results and figures are retained in Notebook 05; it does not export a
+separate business-results file.
+
 ## Project structure
 
 ```text
@@ -427,7 +473,8 @@ Project/
 |   |-- 01_validation.ipynb          # Integrity, allocation, SRM, and balance report
 |   |-- 02_itt_inference.ipynb       # Lift, z-tests, confidence intervals, and bootstrap
 |   |-- 03_power_mde.ipynb           # Reverse MDE, sample sizes, and allocation scenarios
-|   `-- 04_variance_reduction.ipynb  # Visit regression (HC3) and multivariate CUPED
+|   |-- 04_variance_reduction.ipynb  # Visit regression (HC3) and multivariate CUPED
+|   `-- 05_business_sensitivity.ipynb # Findings, illustrative contribution, and break-even
 `-- dashboard/                      # Reserved for subsequent presentation
 ```
 
