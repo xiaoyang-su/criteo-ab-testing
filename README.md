@@ -28,9 +28,11 @@ Its summary is exported to `results/itt_summary.csv`. The completed
 [power/MDE notebook](notebooks/03_power_mde.ipynb) adds reverse MDE calculations,
 relative MDE, sample-size requirements, and allocation scenarios. All three
 notebooks use labeled English output with consistent numeric formatting.
-The [variance-reduction notebook](notebooks/04_variance_reduction.ipynb) loads
-this exported ITT baseline and outlines regression and CUPED-style adjustment;
-adjusted estimates and method comparisons remain pending.
+The [variance-reduction notebook](notebooks/04_variance_reduction.ipynb) uses
+this exported ITT baseline and implements visit-outcome adjustment with
+interacted regression and multivariate CUPED, using `f0`, `f2`, `f7`, and `f10`.
+It reports adjusted estimates and standard errors alongside the unadjusted
+visit baseline.
 
 See the [data card](DATA_CARD.md) for source, fields, limitations, licensing, and
 citations, and the [analysis plan](ANALYSIS_PLAN.md) for the planned methodology.
@@ -173,8 +175,8 @@ The committed arm summary contains these descriptive results:
 
 These aggregate counts feed the completed unadjusted ITT analysis in
 `notebooks/02_itt_inference.ipynb` and the power/MDE calculations in
-`notebooks/03_power_mde.ipynb`. Covariate adjustment remains planned work and
-requires additional feature-level data.
+`notebooks/03_power_mde.ipynb`. Notebook 04 additionally uses continuous-feature
+moments, covariances, and row-level visit data for covariate adjustment.
 
 The standalone DuckDB CLI is another optional way to explore data interactively.
 It runs independently of these Python scripts and does not automatically apply
@@ -294,7 +296,7 @@ execution history, so a fresh sequential run may differ slightly.
 These positive, precisely estimated contrasts describe the released benchmark.
 The bootstrap does not resolve dependence between observations, pooled-experiment
 heterogeneity, or non-uniform release sampling. The analysis supplies an
-unadjusted reference for the power/MDE analysis and subsequent covariate adjustment;
+unadjusted reference for the power/MDE analysis and Notebook 04's covariate adjustment;
 it does not by itself establish original-campaign incrementality or profitability.
 
 ## Power and minimum detectable effect
@@ -340,17 +342,48 @@ the 2% relative-lift sample requirements, and the lowest-MDE tested allocation.
 
 ## Covariate adjustment and variance reduction
 
-[04_variance_reduction.ipynb](notebooks/04_variance_reduction.ipynb) currently
-sets up the project environment and reads `results/itt_summary.csv` as the
-unadjusted baseline. Run Notebook 02 through its summary-export cell before
-refreshing this baseline. Use the `abtest` kernel and adapt the setup cell's
-`root` path to your checkout.
+Open [04_variance_reduction.ipynb](notebooks/04_variance_reduction.ipynb) with
+the `abtest` kernel, adapt the setup cell's `root` path, and run its cells in
+order. It reads `results/itt_summary.csv`,
+`results/covariate_balance_smd.csv`, and `results/arm_summary.csv`. Generate the
+covariate summaries with `sql/01_randomization.sql` and run Notebook 02 through
+its summary-export cell before refreshing this analysis.
 
-The notebook outlines regression adjustment with pre-experiment covariates and
-a CUPED-style control-variate approach. Model fitting, adjusted effect and
-uncertainty estimates, method comparisons, and the final interpretation are
-not yet implemented. The committed notebook therefore reports the imported
-unadjusted results only; it does not yet report a variance-reduction result.
+The new [covariance query](sql/03_variance_reduction.sql) reads the processed
+Parquet and returns arm-level counts, six pairwise sample covariances among
+`f0`, `f2`, `f7`, and `f10`, and their eight sample covariances with `visit` and
+`conversion`. It can also be previewed independently:
+
+```powershell
+python -m src.run_sql sql/03_variance_reduction.sql
+```
+
+The SQL returns its aggregate table without writing a CSV. Notebook 04 executes
+the query directly, combines its results with the feature moments and arm
+summary, and reads row-level assignment, visits, and the four continuous
+features into NumPy arrays for model fitting.
+
+The implemented adjustments concern **visits only**:
+
+- **Regression:** Center the four features at their full-sample means and fit
+  OLS with treatment, covariates, and treatment-by-covariate interactions. The
+  treatment coefficient is the adjusted visit ITT; its reported standard error
+  uses HC3.
+- **Multivariate CUPED:** Fit pooled visit outcomes on the centered features,
+  subtract their fitted covariate contribution, and compare the adjusted arm
+  means. The plug-in standard error uses the adjusted sample variance divided
+  by sample size in each arm.
+
+| Method | Visit ITT (percentage points) | Standard error (percentage points) |
+| --- | ---: | ---: |
+| Unadjusted baseline | +1.034240 | 0.014632 |
+| Interacted regression (HC3) | +0.931330 | 0.014352 |
+| Multivariate CUPED | +0.908489 | 0.014157 |
+
+All three visit estimates are positive. Both adjusted standard errors are
+smaller than the unadjusted standard error, with CUPED giving the smallest
+reported value. Estimates, standard errors, the method comparison, and the
+interpretation are retained in Notebook 04; no adjusted-results CSV is exported.
 
 ## Project structure
 
@@ -372,7 +405,8 @@ Project/
 |-- sql/
 |   |-- 00_schema_audit.sql          # Schema, integrity, and feature summaries
 |   |-- 01_randomization.sql         # Export allocation and covariate summaries
-|   `-- 02_experiment_metrics.sql    # Export arm metrics and joint cell counts
+|   |-- 02_experiment_metrics.sql    # Export arm metrics and joint cell counts
+|   `-- 03_variance_reduction.sql   # Arm-level feature and outcome covariances
 |-- tests/
 |   |-- test_checksums.py
 |   |-- test_download.py
@@ -394,7 +428,7 @@ Project/
 |   |-- 01_validation.ipynb          # Integrity, allocation, SRM, and balance report
 |   |-- 02_itt_inference.ipynb       # Lift, z-tests, confidence intervals, and bootstrap
 |   |-- 03_power_mde.ipynb           # Reverse MDE, sample sizes, and allocation scenarios
-|   `-- 04_variance_reduction.ipynb  # Baseline loading and adjustment-method outline
+|   `-- 04_variance_reduction.ipynb  # Visit regression (HC3) and multivariate CUPED
 `-- dashboard/                      # Reserved for subsequent presentation
 ```
 
