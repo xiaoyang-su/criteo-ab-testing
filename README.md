@@ -22,12 +22,15 @@ and joint cell counts, allocation counts, and covariate summaries are saved unde
 includes an illustrative SRM assessment, balance diagnostics, a categorical
 balance chart, and a validation summary. The completed
 [ITT inference notebook](notebooks/02_itt_inference.ipynb) adds absolute and
-relative lift, two-proportion z-tests, 95% confidence intervals, and binomial
-bootstrap checks for visits and conversions. The completed
+relative lift, two-proportion z-tests, unpooled standard errors, Wald 95%
+confidence intervals, and binomial bootstrap checks for visits and conversions.
+Its summary is exported to `results/itt_summary.csv`. The completed
 [power/MDE notebook](notebooks/03_power_mde.ipynb) adds reverse MDE calculations,
 relative MDE, sample-size requirements, and allocation scenarios. All three
 notebooks use labeled English output with consistent numeric formatting.
-Variance reduction remains pending.
+The [variance-reduction notebook](notebooks/04_variance_reduction.ipynb) loads
+this exported ITT baseline and outlines regression and CUPED-style adjustment;
+adjusted estimates and method comparisons remain pending.
 
 See the [data card](DATA_CARD.md) for source, fields, limitations, licensing, and
 citations, and the [analysis plan](ANALYSIS_PLAN.md) for the planned methodology.
@@ -237,16 +240,17 @@ Open [02_itt_inference.ipynb](notebooks/02_itt_inference.ipynb) with the `abtest
 kernel after reviewing Notebook 01's validation report. Adapt the setup cell's
 `root` path to your checkout and run the cells in order. The notebook runs
 `sql/02_experiment_metrics.sql`, overwriting its two aggregate CSV outputs, then
-reads `results/arm_summary.csv`. Inference results are displayed and retained in
-the notebook; it does not export a separate inference-results CSV.
+reads `results/arm_summary.csv`. Inference results are displayed in the notebook,
+and an outcome-level summary is exported to `results/itt_summary.csv`.
+Re-running the export overwrites that CSV.
 
 The implemented analysis includes:
 
 - Absolute differences in assigned-arm outcome proportions and relative lift
   against the control rate, retaining all observations in each assigned arm.
 - Two-sided, pooled two-proportion z-tests for equality of outcome rates.
-- Newcombe 95% confidence intervals for absolute differences, using the
-  installed statsmodels default for `compare="diff"`.
+- Unpooled standard errors and Wald 95% confidence intervals for absolute
+  differences, with `method="wald"` and `compare="diff"` explicitly specified.
 - Aggregate binomial bootstrap checks with fixed arm sizes, 99,999 replicates,
   percentile intervals, and bootstrap standard errors.
 
@@ -256,10 +260,22 @@ The committed results are:
 | --- | ---: | ---: |
 | Absolute lift (percentage points) | +1.034240 | +0.115187 |
 | Relative lift | +27.073676% | +59.448812% |
+| Unpooled standard error (percentage points) | 0.014632 | 0.003437 |
 | z-statistic | 65.247430 | 28.516529 |
 | Two-sided p-value | Numerical underflow; reported as `0.0` | 7.308263e-179 |
-| Analytical 95% CI (percentage points) | [1.005492, 1.062848] | [0.108377, 0.121852] |
-| Bootstrap percentile 95% CI (percentage points) | [1.005523, 1.062876] | [0.108421, 0.121954] |
+| Wald 95% CI (percentage points) | [1.005563, 1.062918] | [0.108451, 0.121924] |
+| Bootstrap percentile 95% CI (percentage points) | [1.005523, 1.062876] | [0.108435, 0.121889] |
+
+The Wald interval is the estimated difference plus or minus the 97.5th
+percentile of the standard normal distribution times its unpooled standard
+error. The pooled z-tests above use the variance under the equal-rates null.
+
+The committed [ITT summary CSV](results/itt_summary.csv) contains one row each
+for `visit` and `conversion`, with control and treatment rates, absolute lift
+in proportion and percentage-point units, the standard error and Wald interval
+bounds in percentage points, and relative lift as a ratio and percentage.
+Control and treatment rates are stored as decimal proportions; the
+`Relative lift (%)` column stores percentage values such as `27.073675539019614`.
 
 Both outcome-specific tests reject equal rates at the 5% reference level, and
 both analytical intervals exclude zero. The visit p-value is too small for the
@@ -322,6 +338,20 @@ MDE for both outcomes: **0.028777 percentage points for visits** and
 those minima. The final Design Implications summarizes the calculated MDEs,
 the 2% relative-lift sample requirements, and the lowest-MDE tested allocation.
 
+## Covariate adjustment and variance reduction
+
+[04_variance_reduction.ipynb](notebooks/04_variance_reduction.ipynb) currently
+sets up the project environment and reads `results/itt_summary.csv` as the
+unadjusted baseline. Run Notebook 02 through its summary-export cell before
+refreshing this baseline. Use the `abtest` kernel and adapt the setup cell's
+`root` path to your checkout.
+
+The notebook outlines regression adjustment with pre-experiment covariates and
+a CUPED-style control-variate approach. Model fitting, adjusted effect and
+uncertainty estimates, method comparisons, and the final interpretation are
+not yet implemented. The committed notebook therefore reports the imported
+unadjusted results only; it does not yet report a variance-reduction result.
+
 ## Project structure
 
 ```text
@@ -358,11 +388,13 @@ Project/
 |   |-- cell_counts.csv             # Joint assignment/exposure/outcome counts
 |   |-- allocation_audit.csv        # Assignment counts and allocation shares
 |   |-- covariate_balance_smd.csv    # Continuous-feature means and variances
-|   `-- covariate_balance_proportion.csv # Category counts and proportions
+|   |-- covariate_balance_proportion.csv # Category counts and proportions
+|   `-- itt_summary.csv             # Unadjusted lift, SE, Wald CI, and relative lift
 |-- notebooks/
 |   |-- 01_validation.ipynb          # Integrity, allocation, SRM, and balance report
 |   |-- 02_itt_inference.ipynb       # Lift, z-tests, confidence intervals, and bootstrap
-|   `-- 03_power_mde.ipynb           # Reverse MDE, sample sizes, and allocation scenarios
+|   |-- 03_power_mde.ipynb           # Reverse MDE, sample sizes, and allocation scenarios
+|   `-- 04_variance_reduction.ipynb  # Baseline loading and adjustment-method outline
 `-- dashboard/                      # Reserved for subsequent presentation
 ```
 
