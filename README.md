@@ -229,8 +229,7 @@ for the released sample.
 The exact expected assignment probability for the released sample is unavailable,
 so the SRM results are assumption-dependent and do not establish a definitive
 formal SRM pass. Marginal covariate balance does not prove randomization or
-establish joint-distribution balance; treatment-assignment predictability has
-not been assessed. Missing user IDs, experiment IDs, and timestamps limit further
+establish joint-distribution balance. Missing user IDs, experiment IDs, and timestamps limit further
 validation, while non-uniform negative-label sampling limits generalization to
 the original advertising populations. The ITT inference notebook compares the
 full assigned arms using `treatment`, with `visit` as the primary outcome and
@@ -325,9 +324,9 @@ treatment-to-control allocation ratio. The committed total requirements are:
 
 | Target relative lift | Visit: required total observations | Conversion: required total observations |
 | --- | ---: | ---: |
-| 2% | 3,922,324 | 80,286,055 |
-| 5% | 638,939 | 13,088,026 |
-| 10% | 164,444 | 3,372,635 |
+| 2% | 3,922,325 | 80,286,055 |
+| 5% | 638,940 | 13,088,027 |
+| 10% | 164,445 | 3,372,635 |
 
 The sample-size figures plot these requirements against target relative lift
 at fixed 80% power, with separate control, treatment, and total curves.

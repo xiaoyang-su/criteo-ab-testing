@@ -6,7 +6,7 @@ In the revised data released by Criteo, did the advertising placement eligibilit
 ## 2. Architecture
 We divides the project for mainly five part, and two more optional:
 ### 1. Data Integrity & Assignment Diagnostics
-Here, we need to check the data integrity and the `exposure` consistency (there are two restrictions: `treatment = 0 ⇒ exposure = 0` and `conversion = 1 ⇒ visit = 1`), allocation audit (A formal SRM assessment was not conclusive because the exact expected allocation probability for the released benchmark sample is unavailable. We therefore report the observed allocation ratio with an assumption-based SRM test and supplement it with covariate balance and treatment-assignment predictability diagnostics.), Covariate Balance (Using SMD on four continious feature `f0`, `f2`, `f7`, `f10`), Treatment Predictability (Optional, using logistic regression).
+Here, we need to check the data integrity and the `exposure` consistency (there are two restrictions: `treatment = 0 ⇒ exposure = 0` and `conversion = 1 ⇒ visit = 1`), allocation audit (A formal SRM assessment was not conclusive because the exact expected allocation probability for the released benchmark sample is unavailable. We therefore report the observed allocation ratio with an assumption-based SRM test and supplement it with covariate balance.), Covariate Balance (Using SMD on four continious feature `f0`, `f2`, `f7`, `f10`), Treatment Predictability (Optional, using logistic regression).
 The output is a `Experiment Validation Report`.
 
 ### 2. Statistical Inference
